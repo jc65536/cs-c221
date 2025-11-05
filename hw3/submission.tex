@@ -1,0 +1,192 @@
+\documentclass{article}
+
+% Enables shell escape for LuaLaTeX
+\usepackage{shellesc}
+
+% Margins
+\usepackage[margin=1in]{geometry}
+
+% Math symbols, proof environments
+\usepackage{amsmath, amsthm, amssymb}
+
+% Use this package for matrices
+\usepackage{array}
+
+% Images and positioning
+\usepackage{graphicx, float, tikz}
+
+% Trees
+\usepackage{forest}
+
+% Plots
+\usepackage{pgfplots}
+
+\usepackage{xcolor}
+
+\usepackage{parskip}
+\usepackage[T1]{fontenc}
+
+% Font
+\usepackage{mlmodern}
+
+% Tables
+\usepackage{multirow}
+
+% My definitions
+\usepackage{mathdefs}
+\usepackage{quantumdefs}
+
+\title{CS C221 Homework 3}
+
+\author{Jason Cheng}
+
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\section*{Problem 1}
+
+\newcommand{\tl}{\tilde{l}}
+
+\begin{enumerate}
+  \item[(a)]
+  By definition, the likelihood of the parameter \( \beta_j \) is the
+  probability of the observed data under the model parameterized by \( \beta_j
+  \):
+  \begin{align*}
+    L(\beta_j \mid x_1, \dotsc, x_N) &= P(X_{ij} = x_1, \dotsc, x_N \mid \beta_j) \\
+    &= P(X_{ij} = x_1 \mid \beta_j) \dotsb P(X_{ij} = x_N \mid \beta_j)
+  \end{align*}
+  Subsitute the PMF:
+  \begin{align*}
+    L(\beta_j \mid x_1, \dotsc, x_N) &= \prod_{i = 1}^{N} (s_i \beta_j \tl_j)^{x_i} \exp (-s_i \beta_j \tl_j) \frac{1}{x_i!}
+  \end{align*}
+  Take log:
+  \begin{align*}
+    \ln L(\beta_j \mid x_i, \dotsc, x_N) &= \sum_{i = 1}^{N} \left[ x_i \ln (s_i \beta_j \tl_j) - s_i \beta_j \tl_j - \ln x_i \right]
+  \end{align*}
+  We need to maximize the log-likelihood (which also maximizes the likelihood) by taking the derivative:
+  \begin{align*}
+    \frac{\partial}{\partial \beta_j} \ln L(\beta_j \mid x_i, \dotsc, x_N) &= \sum_{i = 1}^{N} \left[ \frac{\partial}{\partial \beta_j} x_i \ln (s_i \beta_j \tl_j) - \frac{\partial}{\partial \beta_j} s_i \beta_j \tl_j - \frac{\partial}{\partial \beta_j} \ln x_i \right] \\
+    &= \sum_{i = 1}^{N} \left[ \frac{x_i s_i \tl_j}{s_i \beta_j \tl_j} - s_i \tl_j \right] \\
+    &= \sum_{i = 1}^{N} \left[ \frac{x_i}{\beta_j} - s_i \tl_j \right] \\
+    &= \frac{1}{\beta_j} \sum_{i = 1}^{N} x_i - \tl_j \sum_{i = 1}^{N} s_i \\
+    &= \frac{1}{\beta_j} \sum_{i = 1}^{N} x_i - \tl_j
+  \end{align*}
+  Set the derivative to 0 and solve for \( \beta_j \):
+  \begin{gather*}
+    \frac{1}{\beta_j} \sum_{i = 1}^{N} x_i - \tl_j = 0 \\
+    \beta_j = \frac{1}{\tl_j} \sum_{i = 1}^{N} x_i
+  \end{gather*}
+  To show that this is a local max, we check the second derivative:
+  \begin{align*}
+    \frac{\partial}{\partial \beta_j} \left[ \frac{1}{\beta_j} \sum_{i = 1}^{N} x_i - \tl_j \right] &= -\frac{1}{\beta_j^2} \sum_{i = 1}^{N} x_i
+  \end{align*}
+  The second derivative is negative at any \( \beta_j \), so our solution above
+  is a local max.
+
+  So our MLE is \boxed{\beta_j = \frac{1}{\tl_j} \sum_{i = 1}^{N} x_i}.
+
+  \item[(b)]
+  The interpretation is that the most likely \( \beta_j \) is the sum of all
+  counts of isoform \( j \) across all samples, divided by the effective length
+  of isoform \( j \). This gives us an estimate of the relative abundance of
+  isoform \( j \), since it adjusts for the fact that longer isoforms will have
+  more fragments, and thus a higher absolute count.
+
+  \item[(c)]
+  This time, we can't factor out \( \tl_{ij} \) from the sum. We'll redo the
+  derivative:
+  \begin{align*}
+    \frac{\partial}{\partial \beta_j} \ln L(\beta_j \mid x_i, \dotsc, x_N) &= \sum_{i = 1}^{N} \left[ \frac{x_i}{\beta_j} - s_i \tl_{ij} \right] \\
+    &= \frac{1}{\beta_j} \sum_{i = 1}^{N} x_i - \sum_{i = 1}^{N} s_i \tl_{ij}
+  \end{align*}
+  After setting equal to 0 and solving, we have \boxed{\beta_j = \frac{\sum_{i =
+  1}^{N} x_i}{\sum_{i = 1}^{N} s_i \tl_{ij}}}.
+
+  \item[(d)]
+  The two estimates mainly differ in the denominator. Whereas part (a)'s
+  estimate had a constant \( \tl_j \) in the denominator, part (c) is a weighted
+  sum of effective lengths across all samples. This accounts for the fact that
+  the effective length can change across samples (perhaps due to sampling
+  error).
+\end{enumerate}
+
+\newpage
+
+\section*{Problem 2}
+
+\begin{enumerate}
+  \item[(a)]
+  \begin{align*}
+    &P(G = AB \mid O_1, \dotsc, O_{100}) \\
+    &= \frac{P(O_1, \dotsc, O_{100} \mid G = AB) P(G = AB)}{P(O_1, \dotsc, O_{100})} && \text{Baye's theorem} \\
+    &= \frac{P(O_1, \dotsc, O_{100} \mid G = AB) P(G = AB)}{\sum_{g \in G} P(O_1, \cdots, O_{100} | G = g) P(G = g)} && \text{law of total probability} \\
+    &= \frac{P(O_i = B \mid G = AB)^{30} P(O_i = A \mid G = AB)^{70} P(G = AB)}{\sum_{g \in G} P(O_i = B \mid G = g)^{30} P(O_i = A \mid G = g)^{70} P(G = g)}
+  \end{align*}
+
+  Now we find the likelihoods:
+  \begin{align*}
+      P(O_i = A \mid G = AA) &= 1 - r \\
+      P(O_i = B \mid G = AA) &= r \\
+    P(O_i = A \mid G = AB) &=
+    \begin{aligned}[t]
+      &P(O_i = A \mid E_i = 0, S_i = A, G = AB) P(E_i = 0) P(S_i = A \mid G = AB) \\
+      &+ P(O_i = A \mid E_i = 1, S_i = B, G = AB) P(E_i = 1) P(S_i = B \mid G = AB)
+    \end{aligned} \\
+    &= 1 \cdot (1 - r) \cdot \frac{1}{2} + 1 \cdot r \cdot \frac{1}{2} \\
+    &= \frac{1}{2} \\
+    P(O_i = B \mid G = AB) &= \frac{1}{2} \\
+    P(O_i = A \mid G = BB) &= r \\
+    P(O_i = B \mid G = BB) &= 1 - r
+  \end{align*}
+
+  Subsituting the likelihoods back in:
+  \begin{align*}
+    P(G = AB \mid O_1, \dotsc, O_{100}) &= \frac{2^{-30} 2^{-70} 2^{-2}}{r^{30} (1 - r)^{70} 2^{-1} + 2^{-30} 2^{-70} 2^{-2} + (1 - r)^{30} r^{70} 2^{-2}} \\
+    &= \frac{2^{-102}}{r^{30} (1 - r)^{70} 2^{-1} + 2^{-102} + (1 - r)^{30} r^{70} 2^{-2}} \\
+    &= \boxed{\frac{1}{r^{30} (1 - r)^{70} 2^{101} + 1 + (1 - r)^{30} r^{70} 2^{100}}}
+  \end{align*}
+
+  \item[(b)]
+  \begin{align*}
+    E[\text{count of } B] &= E[1[O_1 = B \mid G = AB] + \dotsb + 1[O_{100} = B \mid G = AB]] \\
+    &= E[1[O_1 = B \mid G = AB]] + \dotsb + E[1[O_{100} = B \mid G = AB]] \\
+    &= P(O_1 = B \mid G = AB) + \dotsb + P(O_{100} = B \mid G = AB) \\
+    &= 100 P(O_i = B \mid G = AB)
+  \end{align*}
+  \begin{align*}
+    P(O_i = B \mid G = AB) &=
+    \begin{aligned}[t]
+      &P(O_i = B \mid E_i = 0, S_i = B, G = AB) P(S_i = B \mid G = AB) P(E_i = 0) \\
+      &+ P(O_i = B \mid E_i = 1, S_i = A, G = AB) P(S_i = A \mid G = AB) P(E_i = 1)
+    \end{aligned} \\
+    &= 1 \cdot (1 - s) \cdot (1 - r) + 1 \cdot s \cdot r \\
+    &= 1 - r - s + 2rs
+  \end{align*}
+  \[ \boxed{E[\text{count of } B] = 100 (1 - r - s + 2rs)} \]
+
+  \item[(c)]
+  Reusing the expression found in part (a):
+  \begin{gather*}
+    P(G = AB \mid O_1, \dotsc, O_N) \ge \alpha \\
+    \frac{P(O_i = B \mid G = AB)^{N / 2} P(O_i = A \mid G = AB)^{N / 2} P(G = AB)}{\sum_{g \in G} P(O_i = B \mid G = g)^{N / 2} P(O_i = A \mid G = g)^{N / 2} P(G = g)} \ge \alpha
+  \end{gather*}
+  Plug in likelihoods and solve for \( N \):
+  \begin{gather*}
+    \frac{2^{-N / 2} 2^{-N / 2} 2^{-2}}{r^{N / 2} (1 - r)^{N / 2} 2^{-1} + 2^{-N / 2} 2^{-N / 2} 2^{-2} + (1 - r)^{-N / 2} r^{-N / 2} 2^{-2}} \ge \alpha \\
+    \frac{2^{-N} 2^{-2}}{3 r^{N / 2} (1 - r)^{N / 2} 2^{-2} + 2^{-N} 2^{-2}} \ge \alpha \\
+    \frac{1}{3 r^{N / 2} (1 - r)^{N / 2} 2^{N} + 1} \ge \alpha \\
+    2^{N} r^{N / 2} (1 - r)^{N / 2} \le \frac{1}{3} \left( \frac{1}{\alpha} - 1 \right) \\
+    2^{N} r^{N / 2} (1 - r)^{N / 2} \le \frac{1 - \alpha}{3 \alpha} \\
+    4^{N / 2} r^{N / 2} (1 - r)^{N / 2} \le \frac{1 - \alpha}{3 \alpha} \\
+    \frac{N}{2} \ge \log_{4r(1 - r)} \frac{1 - \alpha}{3\alpha} \quad (*) \\
+    \boxed{N \ge 2 \log_{4r(1 - r)} \frac{1 - \alpha}{3\alpha}} \\
+  \end{gather*}
+  In step (*), we need to flip the sign because \( 4r(1 - r) \leq 1 \), so the
+  logarithm of that base is a monotonically \textit{decreasing} function.
+\end{enumerate}
+
+\end{document}
