@@ -1,0 +1,136 @@
+\documentclass{article}
+
+% Enables shell escape for LuaLaTeX
+\usepackage{shellesc}
+
+% Font
+\usepackage{mlmodern}
+
+% Margins
+\usepackage[margin=1in]{geometry}
+
+% Math symbols, proof environments
+\usepackage{amsmath, amsthm, amssymb}
+
+% Use this package for matrices
+\usepackage{array}
+
+% Images and positioning
+\usepackage{graphicx, float, tikz}
+
+% Trees
+\usepackage{forest}
+
+% Plots
+\usepackage{pgfplots}
+
+\usepackage{xcolor}
+
+\usepackage{parskip}
+\usepackage[T1]{fontenc}
+
+% Tables
+\usepackage{multirow}
+
+% My definitions
+\usepackage{mathdefs}
+\usepackage{quantumdefs}
+
+\title{CS C221 Homework 4}
+
+\author{Jason Cheng}
+
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\section*{Problem 1}
+
+\begin{enumerate}
+  \item[(a)] \
+
+  \includegraphics[width=\linewidth]{1a.png}
+
+  \item[(b)] \
+
+  \includegraphics[width=\linewidth]{1b.png}
+
+  \item[(c)] \
+
+  \includegraphics[width=\linewidth]{1c.png}
+
+  \item[(d)]
+  Algorithm: If a kmer (in this case GAT) is missing from our graph, we can try
+  all other possibilities of the last base (GAA, GAC, GAG). We don't permute the
+  previous bases in the kmer because they were already matched; T is the only
+  new base. We can remember this choice as a backtracking point. If we encounter
+  matching errors down the road, backtrack and try a different base.
+
+  Benefits: Allows correction of single base read errors. Robust to multiple
+  errors due to backtracking.
+
+  Downsides: If we have multiple errors in a row, this could lead to an
+  exponential search space. Also not robust to deleted/extraneous bases.
+
+  \item[(e)]
+  One explanation is that TTTACG is from the reverse complement strand. If we
+  reverse this sequence and complement it, we get CGTAAA, which matches the
+  equivalence class \( \set{\text{blue}, \text{yellow}} \).
+\end{enumerate}
+
+\newpage
+
+\section*{Problem 2}
+
+\begin{enumerate}
+  \item[(a)]
+  \begin{align*}
+    L[p; Z] &= P(G = AA \mid p)^{n_{AA}} P(G = AB \mid p)^{n_{AB}} P(G = BB \mid p)^{n_{BB}} P(G = A \mid p)^{m_A} P(G = B \mid p)^{m_B} \\
+    &= \boxed{p^{2n_{AA}} (2p(1 - p))^{n_{AB}} (1 - p)^{2n_{BB}} p^{m_A} (1 - p)^{m_B}} \\
+  \end{align*}
+
+  \item[(b)]
+  \newcommand{\pt}{p^{(t)}}
+  \newcommand{\dom}{\text{dominant}}
+  \begin{align*}
+    P(Z_i = 1 \mid \dom, \pt) &= \frac{P(\dom \mid Z_i = 1, \pt) P(Z_i = 1 \mid \pt)}{P(\dom \mid \pt)} \qquad \text{Baye's theorem} \\
+    &= \frac{1 \cdot (\pt)^2}{(\pt)^2 + 2\pt (1 - \pt)} \\
+    &= \frac{\pt}{\pt + 2(1 - \pt)} \\
+    &= \boxed{\frac{\pt}{2 - \pt}}
+  \end{align*}
+  \begin{gather*}
+    E[n_{AA}] = n_D P(Z_i = 1 \mid \dom, \pt) = \boxed{\frac{n_D \pt}{2 - \pt}} \\
+    E[n_{AB}] = n_D - E[n_{AA}] = \boxed{\frac{2n_D (1 - \pt)}{2 - \pt}} \\
+    n_{BB} = \boxed{n_R}
+  \end{gather*}
+
+  \item[(c)]
+  We want to maximize the log likelihood:
+  \begin{align*}
+    \log L[p; Z] &=
+    \begin{aligned}[t]
+      &2n_{AA} \log p + n_{AB} \log 2 + n_{AB} \log p + n_{AB} \log (1 - p) + 2n_{BB} \log (1 - p) \\
+      &+ m_A \log p + m_B \log (1 - p)
+    \end{aligned} \\
+    \frac{\partial}{\partial p} \log L[p; Z] &= \frac{2n_{AA}}{p} + \frac{n_{AB}}{p} - \frac{n_{AB}}{1 - p} - \frac{2n_{BB}}{1 - p} + \frac{m_A}{p} - \frac{m_B}{1 - p} \\
+    &= \frac{2n_{AA} + n_{AB} + m_A}{p} + \frac{n_{AB} + 2n_{BB} + m_B}{p - 1} \\
+    &= \frac{(2n_{AA} + n_{AB} + m_A + n_{AB} + 2n_{BB} + m_B) p - (2n_{AA} + n_{AB} + m_A)}{p(p - 1)} \\
+    &= \frac{(2n_{AA} + 2n_{AB} + 2n_{BB} + m_A + m_B) p - (2n_{AA} + n_{AB} + m_A)}{p(p - 1)} \\
+  \end{align*}
+  The critical value is
+  \begin{gather*}
+    p^* = \frac{2n_{AA} + n_{AB} + m_A}{2n_{AA} + 2n_{AB} + 2n_{BB} + m_A + m_B}
+  \end{gather*}
+  We can verify this is a maximum by checking the 2nd derivative:
+  \begin{align*}
+    \frac{\partial^2}{\partial p^2} \log L[p; Z] &= -\frac{2n_{AA} + n_{AB} + m_A}{p^2} - \frac{n_{AB} + 2n_{BB} + m_B}{(p - 1)^2}
+  \end{align*}
+  which is always negative. Looking at the optimal \( p^* \), the numerator is
+  \( 2n_{AA} + n_{AB} + m_A \), which is the number of A alleles, and the
+  denominator is \( 2n_{AA} + 2n_{AB} + 2n_{BB} + m_A + m_B \), which is the
+  total number of alleles.
+\end{enumerate}
+
+\end{document}
